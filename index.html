@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Inter:wght@300;400;500;600&family=Lato:wght@300;400;700&family=Merriweather:wght@300;400;700&family=Playfair+Display:wght@400;600;700&family=Raleway:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --ink: #1a1a2e; --accent: #c84b31; --accent-soft: #e8896e; --gold: #b8955a;
+  --panel-surface: #1e1e35; --panel-border: #2d2d4a;
+  --input-bg: #252540; --input-focus: #2e2e55;
+  --text-light: #c8c8e0; --text-muted: #7878a0; --success: #4caf87;
+  /* Resume customisation tokens — changed by JS */
+  --r-accent: #c84b31;
+  --r-header-bg: #1a1a2e;
+  --r-header-text: #ffffff;
+  --r-body-font: 'DM Sans', sans-serif;
+  --r-heading-font: 'DM Serif Display', serif;
+}
+html, body { height: 100%; overflow: hidden; font-family: 'DM Sans', sans-serif; background: #16162a; color: var(--text-light); display: flex; flex-direction: column; }
+
+/* ──── TOP BAR ──── */
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; height: 56px; background: var(--panel-surface); border-bottom: 1px solid var(--panel-border); flex-shrink: 0; gap: 12px; -webkit-app-region: drag; }
+.topbar-brand { display: flex; align-items: center; gap: 8px; font-family: 'DM Serif Display', serif; font-size: 18px; color: #fff; white-space: nowrap; -webkit-app-region: no-drag; }
+.brand-icon { width: 26px; height: 26px; background: var(--accent); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.topbar-center { display: flex; align-items: center; gap: 8px; -webkit-app-region: no-drag; }
+.topbar-actions { display: flex; gap: 8px; align-items: center; -webkit-app-region: no-drag; }
+.tpl-tabs { display: flex; gap: 3px; }
+.tpl-tab { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--panel-border); background: transparent; color: var(--text-muted); font-size: 12px; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all .15s; -webkit-app-region: no-drag; }
+.tpl-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tpl-tab:not(.active):hover { border-color: var(--text-muted); color: var(--text-light); }
+.btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 14px; border-radius: 7px; border: none; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; transition: all .15s; white-space: nowrap; -webkit-app-region: no-drag; }
+.btn-ghost { background: transparent; border: 1px solid var(--panel-border); color: var(--text-muted); }
+.btn-ghost:hover { border-color: var(--text-muted); color: var(--text-light); }
+.btn-accent { background: var(--accent); color: #fff; }
+.btn-accent:hover { background: #d4553b; }
+.btn-gold { background: var(--gold); color: #fff; }
+.btn-gold:hover { background: #c9a568; }
+.topbar-sep { width: 1px; height: 24px; background: var(--panel-border); flex-shrink: 0; }
+
+/* ──── LAYOUT ──── */
+.main { display: grid; grid-template-columns: 420px 1fr; flex: 1; overflow: hidden; }
+
+/* ──── FORM PANEL ──── */
+.form-panel { background: var(--panel-surface); border-right: 1px solid var(--panel-border); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--panel-border) transparent; }
+.form-panel::-webkit-scrollbar { width: 4px; }
+.form-panel::-webkit-scrollbar-thumb { background: var(--panel-border); border-radius: 2px; }
+.section-header { padding: 18px 24px 10px; font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
+.section-header::after { content: ''; flex: 1; height: 1px; background: var(--panel-border); }
+.form-group { padding: 0 24px 14px; }
+label { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; letter-spacing: .03em; }
+input[type="text"], input[type="email"], input[type="tel"], input[type="url"], textarea, select {
+  width: 100%; background: var(--input-bg); border: 1px solid var(--panel-border); border-radius: 8px;
+  padding: 8px 11px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text-light); transition: all .15s; outline: none;
+}
+select { cursor: pointer; }
+select option { background: #252540; }
+input:focus, textarea:focus, select:focus { border-color: var(--accent); background: var(--input-focus); box-shadow: 0 0 0 3px rgba(200,75,49,.12); }
+textarea { resize: vertical; min-height: 68px; line-height: 1.5; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.mb8 { margin-bottom: 8px; }
+
+/* Validation */
+.field-invalid { border-color: #e05c3a !important; box-shadow: 0 0 0 3px rgba(200,75,49,.2) !important; }
+.field-valid   { border-color: var(--success) !important; box-shadow: 0 0 0 3px rgba(76,175,135,.12) !important; }
+.field-hint { font-size: 11px; margin-top: 4px; display: none; align-items: center; gap: 4px; }
+.field-hint.show { display: flex; }
+.field-hint.error { color: #e07060; }
+
+/* ──── CUSTOMISE PANEL ──── */
+.customise-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.color-row { display: flex; align-items: center; gap: 8px; }
+.color-swatch-wrap { position: relative; width: 36px; height: 32px; flex-shrink: 0; }
+.color-swatch-wrap input[type="color"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: none; padding: 0; }
+.color-swatch-preview { width: 36px; height: 32px; border-radius: 6px; border: 2px solid var(--panel-border); pointer-events: none; }
+.color-presets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.color-preset { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform .1s, border-color .1s; flex-shrink: 0; }
+.color-preset:hover { transform: scale(1.15); }
+.color-preset.active { border-color: #fff; }
+
+/* Font size slider */
+.slider-row { display: flex; align-items: center; gap: 10px; }
+.slider-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+.slider-val { font-size: 12px; color: var(--text-light); min-width: 28px; text-align: right; }
+
+/* Photo upload */
+.photo-upload-area {
+  border: 2px dashed var(--panel-border); border-radius: 10px;
+  padding: 16px; text-align: center; cursor: pointer;
+  transition: all .2s; position: relative; overflow: hidden;
+}
+.photo-upload-area:hover { border-color: var(--accent-soft); background: rgba(200,75,49,.04); }
+.photo-upload-area input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.photo-preview-wrap { position: relative; display: inline-block; }
+.photo-preview { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--panel-border); display: block; margin: 0 auto 6px; }
+.photo-remove-btn { position: absolute; top: -4px; right: -4px; width: 20px; height: 20px; background: var(--accent); border: none; border-radius: 50%; color: white; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.photo-placeholder-icon { font-size: 28px; margin-bottom: 6px; }
+.photo-upload-label { font-size: 12px; color: var(--text-muted); }
+.photo-shape-row { display: flex; gap: 6px; margin-top: 8px; }
+.shape-btn { flex: 1; padding: 5px; background: var(--input-bg); border: 1px solid var(--panel-border); border-radius: 6px; color: var(--text-muted); font-size: 11px; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all .15s; }
+.shape-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Dynamic cards */
+.dynamic-card { background: var(--input-bg); border: 1px solid var(--panel-border); border-radius: 10px; padding: 13px; margin-bottom: 10px; position: relative; animation: slideIn .2s ease; }
+@keyframes slideIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+.dynamic-card label { color: #6868a0; font-size: 11px; }
+.dynamic-card input, .dynamic-card textarea { background: var(--panel-surface); border-color: #333358; }
+.card-remove { position: absolute; top: 10px; right: 10px; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; line-height: 1; transition: color .15s; padding: 2px 5px; border-radius: 4px; }
+.card-remove:hover { color: var(--accent); background: rgba(200,75,49,.1); }
+.add-btn { width: 100%; padding: 8px; background: transparent; border: 1px dashed var(--panel-border); border-radius: 8px; color: var(--text-muted); font-size: 13px; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all .15s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.add-btn:hover { border-color: var(--accent-soft); color: var(--accent-soft); background: rgba(200,75,49,.05); }
+
+/* Skills */
+.skills-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; min-height: 28px; }
+.skill-tag { display: inline-flex; align-items: center; gap: 4px; background: var(--input-bg); border: 1px solid var(--panel-border); border-radius: 20px; padding: 3px 9px 3px 11px; font-size: 12px; color: var(--text-light); animation: slideIn .15s ease; }
+.skill-tag button { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 0; transition: color .1s; }
+.skill-tag button:hover { color: var(--accent); }
+.skill-input-row { display: flex; gap: 8px; }
+.skill-input-row input { flex: 1; }
+
+/* Preview panel */
+.preview-panel { background: #e8e4dc; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 28px 24px; scrollbar-width: thin; scrollbar-color: #c0bbb0 transparent; }
+.preview-panel::-webkit-scrollbar { width: 6px; }
+.preview-panel::-webkit-scrollbar-thumb { background: #c0bbb0; border-radius: 3px; }
+
+/* ──── RESUME BASE ──── */
+.resume { width: 794px; min-height: 1123px; background: white; box-shadow: 0 8px 40px rgba(0,0,0,.2); font-size: 13px; line-height: 1.5; color: #222; animation: fadeUp .3s ease; font-family: var(--r-body-font); }
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.r-placeholder { color: #ccc; font-style: italic; }
+
+/* ── PHOTO IN RESUME ── */
+.r-photo-circle { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(255,255,255,.3); flex-shrink: 0; }
+.r-photo-rounded { width: 80px; height: 80px; border-radius: 12px; object-fit: cover; border: 3px solid rgba(255,255,255,.3); flex-shrink: 0; }
+.r-photo-square { width: 80px; height: 80px; border-radius: 0; object-fit: cover; border: 3px solid rgba(255,255,255,.3); flex-shrink: 0; }
+.r-photo-sidebar { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(255,255,255,.2); display: block; margin: 0 auto 20px; }
+.r-photo-sidebar-rounded { width: 90px; height: 90px; border-radius: 12px; object-fit: cover; border: 3px solid rgba(255,255,255,.2); display: block; margin: 0 auto 20px; }
+
+/* ──── CLASSIC TEMPLATE ──── */
+.tpl-classic .resume-header { background: var(--r-header-bg); color: var(--r-header-text); padding: 32px 48px 24px; position: relative; overflow: hidden; }
+.tpl-classic .resume-header::before { content: ''; position: absolute; top: -40px; right: -40px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.05); }
+.tpl-classic .resume-header::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--r-accent) 0%, color-mix(in srgb, var(--r-accent) 60%, white) 100%); }
+.tpl-classic .header-inner { display: flex; align-items: flex-start; gap: 20px; position: relative; }
+.tpl-classic .header-text { flex: 1; }
+.tpl-classic .r-name { font-family: var(--r-heading-font); font-size: 34px; margin-bottom: 3px; line-height: 1.15; }
+.tpl-classic .r-title { font-size: 13px; color: rgba(255,255,255,.6); font-weight: 300; margin-bottom: 14px; letter-spacing: .06em; text-transform: uppercase; }
+.tpl-classic .r-contact { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: rgba(255,255,255,.75); }
+.tpl-classic .r-contact span { display: flex; align-items: center; gap: 4px; }
+.tpl-classic .resume-body { padding: 28px 48px; }
+.tpl-classic .r-section { margin-bottom: 24px; }
+.tpl-classic .r-section-title { font-family: var(--r-heading-font); font-size: 15px; color: var(--r-accent); border-bottom: 1.5px solid #eee; padding-bottom: 5px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.tpl-classic .r-section-title::before { content: ''; width: 3px; height: 15px; background: var(--r-accent); border-radius: 2px; flex-shrink: 0; }
+.tpl-classic .r-item { margin-bottom: 12px; }
+.tpl-classic .r-item-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.tpl-classic .r-item-title { font-weight: 600; font-size: 13.5px; color: #1a1a2e; }
+.tpl-classic .r-item-sub { color: #555; font-size: 12.5px; font-style: italic; }
+.tpl-classic .r-item-date { font-size: 11px; color: #888; font-family: 'JetBrains Mono', monospace; white-space: nowrap; margin-left: 10px; background: #f5f3ef; padding: 2px 8px; border-radius: 20px; }
+.tpl-classic .r-item-desc { font-size: 12.5px; color: #444; margin-top: 3px; line-height: 1.6; }
+.tpl-classic .r-summary { font-size: 13px; color: #444; line-height: 1.7; }
+.tpl-classic .skills-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+.tpl-classic .skill-chip { background: #f5f3ef; border: 1px solid #e0ddd6; border-radius: 20px; padding: 3px 12px; font-size: 12px; color: #333; }
+
+/* ──── MODERN TEMPLATE ──── */
+.tpl-modern .resume { display: grid; grid-template-columns: 250px 1fr; min-height: 1123px; }
+.tpl-modern .resume-sidebar { background: var(--r-header-bg); padding: 36px 22px; color: rgba(255,255,255,.85); }
+.tpl-modern .r-name { font-family: var(--r-heading-font); font-size: 24px; color: white; line-height: 1.2; margin-bottom: 3px; }
+.tpl-modern .r-title { font-size: 10px; color: var(--r-accent); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 20px; font-weight: 500; opacity:.85; }
+.tpl-modern .sidebar-section { margin-bottom: 22px; }
+.tpl-modern .sidebar-section-title { font-size: 9px; letter-spacing: .15em; text-transform: uppercase; color: var(--r-accent); font-weight: 600; margin-bottom: 9px; padding-bottom: 5px; border-bottom: 1px solid rgba(255,255,255,.1); opacity:.9; }
+.tpl-modern .contact-item { font-size: 11px; color: rgba(255,255,255,.65); margin-bottom: 5px; display: flex; align-items: flex-start; gap: 6px; word-break: break-all; }
+.tpl-modern .contact-icon { color: var(--r-accent); flex-shrink: 0; opacity:.85; }
+.tpl-modern .skill-dot-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.tpl-modern .skill-dot { padding: 2px 8px; background: rgba(255,255,255,.08); border-radius: 10px; font-size: 11px; color: rgba(255,255,255,.7); }
+.tpl-modern .resume-main { padding: 36px 32px; background: #fafaf8; }
+.tpl-modern .r-section { margin-bottom: 24px; }
+.tpl-modern .r-section-title { font-family: var(--r-heading-font); font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--r-accent); font-weight: 700; margin-bottom: 12px; padding-bottom: 5px; border-bottom: 2px solid #f0ece4; }
+.tpl-modern .r-item { margin-bottom: 14px; }
+.tpl-modern .r-item-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.tpl-modern .r-item-title { font-weight: 600; font-size: 13.5px; color: #1a1a2e; }
+.tpl-modern .r-item-sub { color: var(--r-accent); font-size: 12px; margin-top: 1px; }
+.tpl-modern .r-item-date { font-size: 11px; color: #999; font-family: 'JetBrains Mono', monospace; }
+.tpl-modern .r-item-desc { font-size: 12.5px; color: #555; margin-top: 4px; line-height: 1.65; }
+.tpl-modern .r-summary { font-size: 13px; color: #555; line-height: 1.7; }
+
+/* ──── MINIMAL TEMPLATE ──── */
+.tpl-minimal .resume { padding: 60px; }
+.tpl-minimal .minimal-header { border-bottom: 2px solid var(--r-accent); padding-bottom: 20px; margin-bottom: 26px; display: flex; align-items: flex-start; gap: 20px; }
+.tpl-minimal .minimal-header-text { flex: 1; }
+.tpl-minimal .r-name { font-family: var(--r-heading-font); font-size: 40px; color: #111; letter-spacing: -.01em; margin-bottom: 2px; line-height: 1.1; }
+.tpl-minimal .r-title { font-size: 13px; color: var(--r-accent); font-weight: 400; margin-bottom: 10px; }
+.tpl-minimal .r-contact { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: #666; }
+.tpl-minimal .r-section { margin-bottom: 24px; }
+.tpl-minimal .r-section-title { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--r-accent); font-weight: 700; margin-bottom: 12px; }
+.tpl-minimal .r-item { margin-bottom: 14px; padding-left: 14px; border-left: 2px solid color-mix(in srgb, var(--r-accent) 25%, white); }
+.tpl-minimal .r-item-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.tpl-minimal .r-item-title { font-weight: 600; font-size: 13.5px; color: #111; }
+.tpl-minimal .r-item-sub { color: #777; font-size: 12.5px; }
+.tpl-minimal .r-item-date { font-size: 11px; color: #bbb; font-family: 'JetBrains Mono', monospace; }
+.tpl-minimal .r-item-desc { font-size: 12.5px; color: #555; margin-top: 3px; line-height: 1.65; }
+.tpl-minimal .r-summary { font-size: 13px; color: #555; line-height: 1.7; }
+.tpl-minimal .skills-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.tpl-minimal .skill-chip { font-size: 12px; color: #444; background: color-mix(in srgb, var(--r-accent) 8%, white); border: 1px solid color-mix(in srgb, var(--r-accent) 20%, white); padding: 3px 12px; border-radius: 4px; }
+.tpl-minimal .r-photo-minimal { width: 80px; height: 80px; object-fit: cover; border: 2px solid color-mix(in srgb, var(--r-accent) 30%, white); flex-shrink: 0; }
+.tpl-minimal .r-photo-minimal.circle { border-radius: 50%; }
+.tpl-minimal .r-photo-minimal.rounded { border-radius: 10px; }
+
+/* Toast */
+.saved-toast { position: fixed; bottom: 24px; right: 24px; background: var(--success); color: white; padding: 10px 20px; border-radius: 8px; font-size: 13px; font-weight: 500; opacity: 0; transform: translateY(8px); transition: all .25s ease; pointer-events: none; z-index: 1000; }
+.saved-toast.show { opacity: 1; transform: translateY(0); }
+
+@media print {
+  body { overflow: visible; }
+  .topbar, .form-panel { display: none !important; }
+  .main { grid-template-columns: 1fr; }
+  .preview-panel { padding: 0; background: white; }
+  .resume { box-shadow: none; width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <span class="brand-icon">📄</span>
+    Resume Builder
+  </div>
+  <div class="topbar-center">
+    <div class="tpl-tabs" id="tplTabs">
+      <button class="tpl-tab active" data-tpl="classic">Classic</button>
+      <button class="tpl-tab" data-tpl="modern">Modern</button>
+      <button class="tpl-tab" data-tpl="minimal">Minimal</button>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost" onclick="clearAll()">↺ Clear</button>
+    <div class="topbar-sep"></div>
+    <button class="btn btn-gold" id="btn-pdf">⬇ Save PDF</button>
+    <button class="btn btn-accent" id="btn-print">🖨 Print</button>
+  </div>
+</div>
+
+<div class="main">
+  <!-- ══ FORM PANEL ══ -->
+  <div class="form-panel">
+
+    <!-- Photo -->
+    <div class="section-header"><span>📷</span> Profile Photo</div>
+    <div class="form-group">
+      <div class="photo-upload-area" id="photo-drop">
+        <input type="file" id="photo-input" accept="image/*">
+        <div id="photo-placeholder">
+          <div class="photo-placeholder-icon">🖼</div>
+          <div class="photo-upload-label">Click to upload photo<br><span style="font-size:10px;opacity:.6">JPG, PNG — max 5 MB</span></div>
+        </div>
+        <div id="photo-preview-container" style="display:none">
+          <div class="photo-preview-wrap">
+            <img id="photo-preview-img" class="photo-preview" src="" alt="Preview">
+            <button class="photo-remove-btn" id="photo-remove">×</button>
+          </div>
+        </div>
+      </div>
+      <div class="photo-shape-row" id="photo-shapes" style="display:none">
+        <button class="shape-btn active" data-shape="circle">⬤ Circle</button>
+        <button class="shape-btn" data-shape="rounded">▣ Rounded</button>
+        <button class="shape-btn" data-shape="square">■ Square</button>
+      </div>
+    </div>
+
+    <!-- Personal Info -->
+    <div class="section-header"><span>👤</span> Personal Information</div>
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="f-name" placeholder="e.g. Arjun Krishnamurthy">
+    </div>
+    <div class="form-group">
+      <label>Professional Title</label>
+      <input type="text" id="f-title" placeholder="e.g. Computer Science Student">
+    </div>
+    <div class="form-group form-row">
+      <div>
+        <label>Email</label>
+        <input type="email" id="f-email" placeholder="you@email.com">
+        <div class="field-hint error" id="email-hint">⚠ Enter a valid email</div>
+      </div>
+      <div>
+        <label>Phone</label>
+        <input type="tel" id="f-phone" placeholder="+91 98765 43210" maxlength="16">
+        <div class="field-hint error" id="phone-hint">⚠ Digits, +, spaces or hyphens only</div>
+      </div>
+    </div>
+    <div class="form-group form-row">
+      <div><label>Location</label><input type="text" id="f-location" placeholder="Chennai, TN"></div>
+      <div>
+        <label>LinkedIn / Website</label>
+        <input type="url" id="f-link" placeholder="linkedin.com/in/you">
+        <div class="field-hint error" id="link-hint">⚠ Enter a valid URL</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Professional Summary</label>
+      <textarea id="f-summary" rows="3" placeholder="A brief overview of your background and goals..."></textarea>
+    </div>
+
+    <!-- Education -->
+    <div class="section-header"><span>🎓</span> Education</div>
+    <div class="form-group" id="edu-list"></div>
+    <div class="form-group"><button class="add-btn" id="add-edu">+ Add Education</button></div>
+
+    <!-- Experience -->
+    <div class="section-header"><span>💼</span> Experience</div>
+    <div class="form-group" id="exp-list"></div>
+    <div class="form-group"><button class="add-btn" id="add-exp">+ Add Experience</button></div>
+
+    <!-- Projects -->
+    <div class="section-header"><span>🚀</span> Projects</div>
+    <div class="form-group" id="proj-list"></div>
+    <div class="form-group"><button class="add-btn" id="add-proj">+ Add Project</button></div>
+
+    <!-- Skills -->
+    <div class="section-header"><span>⚡</span> Skills</div>
+    <div class="form-group">
+      <label>Type a skill and press Enter (comma-separate for multiple)</label>
+      <div class="skills-tags" id="skills-tags"></div>
+      <div class="skill-input-row">
+        <input type="text" id="skill-input" placeholder="e.g. Python, React, Figma...">
+        <button class="btn btn-ghost" id="btn-add-skill">Add</button>
+      </div>
+    </div>
+
+    <!-- Achievements -->
+    <div class="section-header"><span>🏆</span> Achievements</div>
+    <div class="form-group" id="ach-list"></div>
+    <div class="form-group"><button class="add-btn" id="add-ach">+ Add Achievement</button></div>
+
+    <!-- ══ CUSTOMISE ══ -->
+    <div class="section-header"><span>🎨</span> Customise</div>
+
+    <!-- Accent colour -->
+    <div class="form-group">
+      <label>Accent / Theme Colour</label>
+      <div class="color-row">
+        <div class="color-swatch-wrap">
+          <div class="color-swatch-preview" id="accent-preview" style="background:#c84b31"></div>
+          <input type="color" id="color-accent" value="#c84b31">
+        </div>
+        <span style="font-size:12px;color:var(--text-muted)" id="accent-hex">#c84b31</span>
+      </div>
+      <div class="color-presets" id="accent-presets">
+        <div class="color-preset active" data-target="accent" style="background:#c84b31" title="Crimson"></div>
+        <div class="color-preset" data-target="accent" style="background:#2563eb" title="Blue"></div>
+        <div class="color-preset" data-target="accent" style="background:#059669" title="Emerald"></div>
+        <div class="color-preset" data-target="accent" style="background:#7c3aed" title="Violet"></div>
+        <div class="color-preset" data-target="accent" style="background:#d97706" title="Amber"></div>
+        <div class="color-preset" data-target="accent" style="background:#db2777" title="Pink"></div>
+        <div class="color-preset" data-target="accent" style="background:#0891b2" title="Cyan"></div>
+        <div class="color-preset" data-target="accent" style="background:#374151" title="Slate"></div>
+        <div class="color-preset" data-target="accent" style="background:#9333ea" title="Purple"></div>
+        <div class="color-preset" data-target="accent" style="background:#16a34a" title="Green"></div>
+      </div>
+    </div>
+
+    <!-- Header background colour -->
+    <div class="form-group">
+      <label>Header Background Colour</label>
+      <div class="color-row">
+        <div class="color-swatch-wrap">
+          <div class="color-swatch-preview" id="header-bg-preview" style="background:#1a1a2e"></div>
+          <input type="color" id="color-header-bg" value="#1a1a2e">
+        </div>
+        <span style="font-size:12px;color:var(--text-muted)" id="header-bg-hex">#1a1a2e</span>
+      </div>
+      <div class="color-presets">
+        <div class="color-preset active" data-target="header-bg" style="background:#1a1a2e" title="Dark Navy"></div>
+        <div class="color-preset" data-target="header-bg" style="background:#111827" title="Charcoal"></div>
+        <div class="color-preset" data-target="header-bg" style="background:#1e3a5f" title="Navy Blue"></div>
+        <div class="color-preset" data-target="header-bg" style="background:#1a2f1a" title="Dark Green"></div>
+        <div class="color-preset" data-target="header-bg" style="background:#2d1b4e" title="Deep Purple"></div>
+        <div class="color-preset" data-target="header-bg" style="background:#4a1942" title="Plum"></div>
+        <div class="color-preset" data-target="header-bg" style="background:#7f1d1d" title="Dark Red"></div>
+        <div class="color-preset" data-target="header-bg" style="background:#374151" title="Slate"></div>
+        <div class="color-preset" data-target="header-bg" style="background:#ffffff" title="White"></div>
+        <div class="color-preset" data-target="header-bg" style="background:#f8f5f0" title="Cream"></div>
+      </div>
+    </div>
+
+    <!-- Fonts -->
+    <div class="form-group">
+      <label>Body Font</label>
+      <select id="font-body">
+        <option value="'DM Sans', sans-serif">DM Sans (default)</option>
+        <option value="'Inter', sans-serif">Inter</option>
+        <option value="'Lato', sans-serif">Lato</option>
+        <option value="'Raleway', sans-serif">Raleway</option>
+        <option value="Georgia, serif">Georgia</option>
+        <option value="'Merriweather', serif">Merriweather</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Heading Font</label>
+      <select id="font-heading">
+        <option value="'DM Serif Display', serif">DM Serif Display (default)</option>
+        <option value="'Playfair Display', serif">Playfair Display</option>
+        <option value="'Merriweather', serif">Merriweather</option>
+        <option value="Georgia, serif">Georgia</option>
+        <option value="'Inter', sans-serif">Inter</option>
+        <option value="'Raleway', sans-serif">Raleway</option>
+      </select>
+    </div>
+
+    <!-- Font size -->
+    <div class="form-group">
+      <label>Base Font Size</label>
+      <div class="slider-row">
+        <span style="font-size:11px;color:var(--text-muted)">S</span>
+        <input type="range" id="font-size" min="10" max="16" value="13" step="0.5">
+        <span style="font-size:11px;color:var(--text-muted)">L</span>
+        <span class="slider-val" id="font-size-val">13px</span>
+      </div>
+    </div>
+
+    <!-- Line spacing -->
+    <div class="form-group">
+      <label>Line Spacing</label>
+      <div class="slider-row">
+        <span style="font-size:11px;color:var(--text-muted)">Tight</span>
+        <input type="range" id="line-height" min="1.3" max="2.0" value="1.5" step="0.05">
+        <span style="font-size:11px;color:var(--text-muted)">Loose</span>
+        <span class="slider-val" id="line-height-val">1.5</span>
+      </div>
+    </div>
+
+    <div style="height:32px"></div>
+  </div>
+
+  <!-- ══ PREVIEW PANEL ══ -->
+  <div class="preview-panel">
+    <div id="resume-output"></div>
+  </div>
+</div>
+
+<div class="saved-toast" id="toast">✓ Done</div>
+
+<script>
+// ══════════════════════════════════
+//  STATE
+// ══════════════════════════════════
+const state = {
+  template: 'classic',
+  name: '', title: '', email: '', phone: '',
+  location: '', link: '', summary: '',
+  education: [], experience: [], projects: [], skills: [], achievements: [],
+  photo: null,        // base64 data URL
+  photoShape: 'circle',
+  accentColor: '#c84b31',
+  headerBg: '#1a1a2e',
+  bodyFont: "'DM Sans', sans-serif",
+  headingFont: "'DM Serif Display', serif",
+  fontSize: 13,
+  lineHeight: 1.5,
+};
+let counters = { edu: 0, exp: 0, proj: 0, ach: 0 };
+
+// ══════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════
+function esc(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/\n/g,'<br>');
+}
+function ph(val, fallback) {
+  return val && val.trim() ? esc(val) : `<span class="r-placeholder">${fallback}</span>`;
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg || '✓ Done';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ══════════════════════════════════
+//  APPLY CUSTOMISATION TOKENS
+// ══════════════════════════════════
+function applyTokens() {
+  const root = document.documentElement;
+  root.style.setProperty('--r-accent', state.accentColor);
+  root.style.setProperty('--r-header-bg', state.headerBg);
+  // Auto text colour: white if dark bg, dark if light bg
+  const isLight = isLightColor(state.headerBg);
+  const headerText = isLight ? '#1a1a2e' : '#ffffff';
+  root.style.setProperty('--r-header-text', headerText);
+  root.style.setProperty('--r-body-font', state.bodyFont);
+  root.style.setProperty('--r-heading-font', state.headingFont);
+}
+function isLightColor(hex) {
+  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return (r*299 + g*587 + b*114) / 1000 > 160;
+}
+function applyResumeStyle() {
+  const out = document.getElementById('resume-output');
+  const resume = out.querySelector('.resume');
+  if (resume) {
+    resume.style.fontSize = state.fontSize + 'px';
+    resume.style.lineHeight = state.lineHeight;
+  }
+}
+
+// ══════════════════════════════════
+//  COLOUR CONTROLS
+// ══════════════════════════════════
+function setupColorControl(inputId, previewId, hexId, stateKey, cssVar) {
+  const input = document.getElementById(inputId);
+  const preview = document.getElementById(previewId);
+  const hexEl = document.getElementById(hexId);
+
+  function update(val) {
+    state[stateKey] = val;
+    preview.style.background = val;
+    hexEl.textContent = val;
+    input.value = val;
+    // Update active preset
+    document.querySelectorAll(`.color-preset[data-target="${stateKey === 'accentColor' ? 'accent' : 'header-bg'}"]`).forEach(p => {
+      p.classList.toggle('active', p.style.background === hexToRgb(val) || p.style.background.toLowerCase() === val.toLowerCase());
+    });
+    applyTokens();
+    render();
+  }
+
+  input.addEventListener('input', () => update(input.value));
+}
+
+function hexToRgb(hex) {
+  // browser stores color-preset background as rgb(...)
+  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+setupColorControl('color-accent',    'accent-preview',    'accent-hex',    'accentColor', '--r-accent');
+setupColorControl('color-header-bg', 'header-bg-preview', 'header-bg-hex', 'headerBg',   '--r-header-bg');
+
+// Preset swatches
+document.querySelectorAll('.color-preset').forEach(p => {
+  p.addEventListener('click', () => {
+    const target = p.dataset.target;
+    const col = rgbToHex(p.style.background) || p.getAttribute('style').match(/#[0-9a-fA-F]{3,6}/)?.[0];
+    if (!col) return;
+    if (target === 'accent') {
+      state.accentColor = col;
+      document.getElementById('color-accent').value = col;
+      document.getElementById('accent-preview').style.background = col;
+      document.getElementById('accent-hex').textContent = col;
+      document.querySelectorAll('.color-preset[data-target="accent"]').forEach(x => x.classList.remove('active'));
+    } else {
+      state.headerBg = col;
+      document.getElementById('color-header-bg').value = col;
+      document.getElementById('header-bg-preview').style.background = col;
+      document.getElementById('header-bg-hex').textContent = col;
+      document.querySelectorAll('.color-preset[data-target="header-bg"]').forEach(x => x.classList.remove('active'));
+    }
+    p.classList.add('active');
+    applyTokens(); render();
+  });
+});
+
+function rgbToHex(rgb) {
+  if (!rgb) return null;
+  if (rgb.startsWith('#')) return rgb;
+  const m = rgb.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+  if (!m) return null;
+  return '#' + [m[1],m[2],m[3]].map(x => (+x).toString(16).padStart(2,'0')).join('');
+}
+
+// ══════════════════════════════════
+//  FONT CONTROLS
+// ══════════════════════════════════
+document.getElementById('font-body').addEventListener('change', e => {
+  state.bodyFont = e.target.value;
+  applyTokens(); render();
+});
+document.getElementById('font-heading').addEventListener('change', e => {
+  state.headingFont = e.target.value;
+  applyTokens(); render();
+});
+
+// Font size slider
+const fontSizeSlider = document.getElementById('font-size');
+const fontSizeVal = document.getElementById('font-size-val');
+fontSizeSlider.addEventListener('input', () => {
+  state.fontSize = parseFloat(fontSizeSlider.value);
+  fontSizeVal.textContent = state.fontSize + 'px';
+  render();
+  setTimeout(applyResumeStyle, 10);
+});
+
+// Line height slider
+const lineHeightSlider = document.getElementById('line-height');
+const lineHeightVal = document.getElementById('line-height-val');
+lineHeightSlider.addEventListener('input', () => {
+  state.lineHeight = parseFloat(lineHeightSlider.value);
+  lineHeightVal.textContent = state.lineHeight.toFixed(2);
+  render();
+  setTimeout(applyResumeStyle, 10);
+});
+
+// ══════════════════════════════════
+//  PHOTO UPLOAD
+// ══════════════════════════════════
+const photoInput = document.getElementById('photo-input');
+const photoPreviewImg = document.getElementById('photo-preview-img');
+const photoPlaceholder = document.getElementById('photo-placeholder');
+const photoPreviewContainer = document.getElementById('photo-preview-container');
+const photoShapes = document.getElementById('photo-shapes');
+
+photoInput.addEventListener('change', () => {
+  const file = photoInput.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { showToast('⚠ Image too large (max 5MB)'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    state.photo = e.target.result;
+    photoPreviewImg.src = state.photo;
+    photoPlaceholder.style.display = 'none';
+    photoPreviewContainer.style.display = 'block';
+    photoShapes.style.display = 'flex';
+    render();
+  };
+  reader.readAsDataURL(file);
+});
+
+document.getElementById('photo-remove').addEventListener('click', e => {
+  e.stopPropagation();
+  state.photo = null;
+  photoInput.value = '';
+  photoPlaceholder.style.display = 'block';
+  photoPreviewContainer.style.display = 'none';
+  photoShapes.style.display = 'none';
+  render();
+});
+
+document.querySelectorAll('.shape-btn').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    document.querySelectorAll('.shape-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.photoShape = btn.dataset.shape;
+    render();
+  });
+});
+
+// ══════════════════════════════════
+//  TEMPLATE TABS
+// ══════════════════════════════════
+document.querySelectorAll('.tpl-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tpl-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    state.template = tab.dataset.tpl;
+    render();
+  });
+});
+
+// ══════════════════════════════════
+//  BASIC FIELDS
+// ══════════════════════════════════
+['name','title','location','summary'].forEach(field => {
+  const el = document.getElementById('f-' + field);
+  if (el) el.addEventListener('input', () => { state[field] = el.value; render(); });
+});
+
+// ══════════════════════════════════
+//  VALIDATION
+// ══════════════════════════════════
+function setFieldState(inputEl, hintEl, isInvalid, isEmpty) {
+  if (isEmpty) {
+    inputEl.classList.remove('field-invalid','field-valid');
+    hintEl.classList.remove('show','error');
+  } else if (isInvalid) {
+    inputEl.classList.add('field-invalid'); inputEl.classList.remove('field-valid');
+    hintEl.classList.add('show','error');
+  } else {
+    inputEl.classList.add('field-valid'); inputEl.classList.remove('field-invalid');
+    hintEl.classList.remove('show','error');
+  }
+}
+const emailInput = document.getElementById('f-email');
+const emailHint  = document.getElementById('email-hint');
+emailInput.addEventListener('input', () => {
+  const v = emailInput.value.trim();
+  const invalid = v.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  setFieldState(emailInput, emailHint, invalid, v.length === 0);
+  state.email = invalid ? '' : v; render();
+});
+const phoneInput = document.getElementById('f-phone');
+const phoneHint  = document.getElementById('phone-hint');
+phoneInput.addEventListener('keydown', e => {
+  const nav = ['Backspace','Delete','Tab','Escape','Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'];
+  if (nav.includes(e.key) || ((e.ctrlKey||e.metaKey) && ['a','c','v','x'].includes(e.key.toLowerCase()))) return;
+  if (/^[\d\+\s\-\(\)]$/.test(e.key)) return;
+  e.preventDefault();
+});
+phoneInput.addEventListener('input', () => {
+  const cleaned = phoneInput.value.replace(/[^\d\+\s\-\(\)]/g, '');
+  if (phoneInput.value !== cleaned) phoneInput.value = cleaned;
+  const v = cleaned.trim();
+  const invalid = v.length > 0 && !/^\+?[\d\s\-\(\)]{7,16}$/.test(v);
+  setFieldState(phoneInput, phoneHint, invalid, v.length === 0);
+  state.phone = invalid ? '' : cleaned; render();
+});
+const linkInput = document.getElementById('f-link');
+const linkHint  = document.getElementById('link-hint');
+linkInput.addEventListener('input', () => {
+  const v = linkInput.value.trim();
+  let invalid = false;
+  if (v.length > 0) {
+    const liPat  = /^(https?:\/\/)?(www\.)?linkedin\.com\/in\/[\w\-]+\/?$/i;
+    const urlPat = /^(https?:\/\/)[\w\-]+(\.[\w\-]+)+(\/\S*)?$/i;
+    const barePat = /^[\w\-]+(\.[\w\-]+)+(\/\S*)?$/i;
+    invalid = !liPat.test(v) && !urlPat.test(v) && !barePat.test(v);
+  }
+  setFieldState(linkInput, linkHint, invalid, v.length === 0);
+  state.link = invalid ? '' : v; render();
+});
+
+// CGPA
+document.getElementById('edu-list').addEventListener('keydown', e => {
+  if (e.target.dataset.validate !== 'cgpa') return;
+  const nav = ['Backspace','Delete','Tab','Escape','Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'];
+  if (nav.includes(e.key) || ((e.ctrlKey||e.metaKey) && 'acvx'.includes(e.key.toLowerCase()))) return;
+  if (/^[\d\.]$/.test(e.key)) return;
+  e.preventDefault();
+});
+document.getElementById('edu-list').addEventListener('input', e => {
+  const inp = e.target;
+  if (inp.dataset.validate !== 'cgpa') return;
+  let cleaned = inp.value.replace(/[^\d.]/g, '');
+  const parts = cleaned.split('.');
+  if (parts.length > 2) cleaned = parts[0] + '.' + parts.slice(1).join('');
+  if (inp.value !== cleaned) inp.value = cleaned;
+  const hint = document.getElementById('cgpa-hint-' + inp.dataset.id);
+  const v = cleaned.trim();
+  if (v === '' || v === '.') {
+    inp.classList.remove('field-invalid','field-valid');
+    if (hint) hint.classList.remove('show');
+    const item = state[inp.dataset.arr].find(x => x.id === +inp.dataset.id);
+    if (item) { item[inp.dataset.field] = v; render(); }
+    return;
+  }
+  const num = parseFloat(v);
+  const isInvalid = isNaN(num) || num < 0 || num > 10;
+  if (hint) setFieldState(inp, hint, isInvalid, false);
+  const item = state[inp.dataset.arr].find(x => x.id === +inp.dataset.id);
+  if (item) { item[inp.dataset.field] = isInvalid ? '' : v; render(); }
+});
+
+// ══════════════════════════════════
+//  SECTION ADD BUTTONS
+// ══════════════════════════════════
+document.getElementById('add-edu').addEventListener('click', () => {
+  state.education.push({ id: ++counters.edu, degree:'', school:'', year:'', grade:'' });
+  renderEduForm(); render();
+});
+document.getElementById('add-exp').addEventListener('click', () => {
+  state.experience.push({ id: ++counters.exp, role:'', company:'', period:'', desc:'' });
+  renderExpForm(); render();
+});
+document.getElementById('add-proj').addEventListener('click', () => {
+  state.projects.push({ id: ++counters.proj, name:'', tech:'', desc:'' });
+  renderProjForm(); render();
+});
+document.getElementById('add-ach').addEventListener('click', () => {
+  state.achievements.push({ id: ++counters.ach, text:'' });
+  renderAchForm(); render();
+});
+
+// ══════════════════════════════════
+//  SKILLS
+// ══════════════════════════════════
+function addSkill() {
+  const inp = document.getElementById('skill-input');
+  const val = inp.value.trim();
+  if (!val) return;
+  val.split(',').forEach(s => { const t = s.trim(); if (t && !state.skills.includes(t)) state.skills.push(t); });
+  inp.value = ''; renderSkillTags(); render();
+}
+document.getElementById('btn-add-skill').addEventListener('click', addSkill);
+document.getElementById('skill-input').addEventListener('keydown', e => { if (e.key==='Enter') { e.preventDefault(); addSkill(); } });
+function removeSkill(skill) { state.skills = state.skills.filter(s => s !== skill); renderSkillTags(); render(); }
+function renderSkillTags() {
+  document.getElementById('skills-tags').innerHTML = state.skills
+    .map(s => `<span class="skill-tag">${esc(s)}<button data-skill="${esc(s)}">×</button></span>`).join('');
+  document.getElementById('skills-tags').querySelectorAll('button').forEach(btn =>
+    btn.addEventListener('click', () => removeSkill(btn.dataset.skill)));
+}
+
+// ══════════════════════════════════
+//  DYNAMIC FORM RENDERERS
+// ══════════════════════════════════
+function renderEduForm() {
+  const el = document.getElementById('edu-list');
+  el.innerHTML = state.education.map(e => `
+    <div class="dynamic-card">
+      <button class="card-remove" data-id="${e.id}" data-type="edu">×</button>
+      <div class="form-row mb8">
+        <div><label>Degree / Program</label>
+          <input type="text" value="${esc(e.degree)}" placeholder="B.Tech CS" data-field="degree" data-id="${e.id}" data-arr="education"></div>
+        <div><label>Year / Period</label>
+          <input type="text" value="${esc(e.year)}" placeholder="2021 – 2025" data-field="year" data-id="${e.id}" data-arr="education"></div>
+      </div>
+      <div class="form-row">
+        <div><label>Institution</label>
+          <input type="text" value="${esc(e.school)}" placeholder="Anna University" data-field="school" data-id="${e.id}" data-arr="education"></div>
+        <div><label>Grade / CGPA</label>
+          <input type="text" inputmode="decimal" value="${esc(e.grade)}" placeholder="8.7" data-field="grade" data-id="${e.id}" data-arr="education" data-validate="cgpa">
+          <div class="field-hint error" id="cgpa-hint-${e.id}">⚠ Enter 0 – 10</div>
+        </div>
+      </div>
+    </div>`).join('');
+  attachCardEvents(el);
+}
+function renderExpForm() {
+  const el = document.getElementById('exp-list');
+  el.innerHTML = state.experience.map(e => `
+    <div class="dynamic-card">
+      <button class="card-remove" data-id="${e.id}" data-type="exp">×</button>
+      <div class="form-row mb8">
+        <div><label>Role / Position</label>
+          <input type="text" value="${esc(e.role)}" placeholder="Software Intern" data-field="role" data-id="${e.id}" data-arr="experience"></div>
+        <div><label>Period</label>
+          <input type="text" value="${esc(e.period)}" placeholder="Jun – Aug 2024" data-field="period" data-id="${e.id}" data-arr="experience"></div>
+      </div>
+      <div class="mb8"><label>Company</label>
+        <input type="text" value="${esc(e.company)}" placeholder="Tata Consultancy Services" data-field="company" data-id="${e.id}" data-arr="experience"></div>
+      <div><label>Description</label>
+        <textarea placeholder="Key responsibilities and achievements..." data-field="desc" data-id="${e.id}" data-arr="experience">${esc(e.desc)}</textarea></div>
+    </div>`).join('');
+  attachCardEvents(el);
+}
+function renderProjForm() {
+  const el = document.getElementById('proj-list');
+  el.innerHTML = state.projects.map(p => `
+    <div class="dynamic-card">
+      <button class="card-remove" data-id="${p.id}" data-type="proj">×</button>
+      <div class="form-row mb8">
+        <div><label>Project Name</label>
+          <input type="text" value="${esc(p.name)}" placeholder="Smart Attendance System" data-field="name" data-id="${p.id}" data-arr="projects"></div>
+        <div><label>Technologies</label>
+          <input type="text" value="${esc(p.tech)}" placeholder="Python, OpenCV, Flask" data-field="tech" data-id="${p.id}" data-arr="projects"></div>
+      </div>
+      <div><label>Description</label>
+        <textarea placeholder="What it does, your role, impact..." data-field="desc" data-id="${p.id}" data-arr="projects">${esc(p.desc)}</textarea></div>
+    </div>`).join('');
+  attachCardEvents(el);
+}
+function renderAchForm() {
+  const el = document.getElementById('ach-list');
+  el.innerHTML = state.achievements.map(a => `
+    <div class="dynamic-card">
+      <button class="card-remove" data-id="${a.id}" data-type="ach">×</button>
+      <label>Achievement</label>
+      <input type="text" value="${esc(a.text)}" placeholder="Winner, Smart India Hackathon 2024" data-field="text" data-id="${a.id}" data-arr="achievements">
+    </div>`).join('');
+  attachCardEvents(el);
+}
+function attachCardEvents(container) {
+  container.querySelectorAll('input, textarea').forEach(inp => {
+    if (inp.dataset.validate === 'cgpa') return;
+    inp.addEventListener('input', () => {
+      const item = state[inp.dataset.arr].find(x => x.id === +inp.dataset.id);
+      if (item) { item[inp.dataset.field] = inp.value; render(); }
+    });
+  });
+  container.querySelectorAll('.card-remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = +btn.dataset.id;
+      const map = { edu:'education', exp:'experience', proj:'projects', ach:'achievements' };
+      const rMap = { edu:renderEduForm, exp:renderExpForm, proj:renderProjForm, ach:renderAchForm };
+      state[map[btn.dataset.type]] = state[map[btn.dataset.type]].filter(x => x.id !== id);
+      rMap[btn.dataset.type](); render();
+    });
+  });
+}
+
+// ══════════════════════════════════
+//  CLEAR
+// ══════════════════════════════════
+function clearAll() {
+  Object.assign(state, { name:'', title:'', email:'', phone:'', location:'', link:'', summary:'', education:[], experience:[], projects:[], skills:[], achievements:[], photo:null });
+  counters = { edu:0, exp:0, proj:0, ach:0 };
+  ['name','title','email','phone','location','link','summary'].forEach(f => { const el = document.getElementById('f-'+f); if(el) el.value=''; });
+  ['edu-list','exp-list','proj-list','ach-list','skills-tags'].forEach(id => document.getElementById(id).innerHTML = '');
+  [emailInput,phoneInput,linkInput].forEach(el => el.classList.remove('field-invalid','field-valid'));
+  [emailHint,phoneHint,linkHint].forEach(el => el.classList.remove('show'));
+  // Reset photo UI
+  photoInput.value = '';
+  photoPlaceholder.style.display = 'block';
+  photoPreviewContainer.style.display = 'none';
+  photoShapes.style.display = 'none';
+  render(); showToast('✓ Cleared');
+}
+
+// ══════════════════════════════════
+//  PRINT / PDF
+// ══════════════════════════════════
+document.getElementById('btn-pdf').addEventListener('click', async () => {
+  if (window.electronAPI) {
+    const result = await window.electronAPI.savePDF();
+    if (result && result.success) showToast('✓ PDF saved!');
+    else if (result && result.error) showToast('Error: ' + result.error);
+  } else { window.print(); }
+});
+document.getElementById('btn-print').addEventListener('click', () => {
+  if (window.electronAPI) window.electronAPI.printNative();
+  else window.print();
+});
+if (window.electronAPI) {
+  window.electronAPI.onTriggerPDF(() => document.getElementById('btn-pdf').click());
+  window.electronAPI.onTriggerPrint(() => document.getElementById('btn-print').click());
+}
+
+// ══════════════════════════════════
+//  PHOTO HELPER
+// ══════════════════════════════════
+function photoTag(extraClass = '') {
+  if (!state.photo) return '';
+  const shapeClass = extraClass || `r-photo-${state.photoShape}`;
+  return `<img src="${state.photo}" class="${shapeClass}" alt="Profile Photo">`;
+}
+
+// ══════════════════════════════════
+//  RESUME RENDERING
+// ══════════════════════════════════
+function render() {
+  const out = document.getElementById('resume-output');
+  out.className = 'tpl-' + state.template;
+  if (state.template === 'classic') out.innerHTML = renderClassic();
+  else if (state.template === 'modern') out.innerHTML = renderModern();
+  else out.innerHTML = renderMinimal();
+  applyTokens();
+  // Apply font size + line-height after DOM update
+  requestAnimationFrame(() => {
+    const resume = out.querySelector('.resume');
+    if (resume) {
+      resume.style.fontSize = state.fontSize + 'px';
+      resume.style.lineHeight = state.lineHeight;
+    }
+  });
+}
+
+function contactClassic() {
+  return [
+    state.email    && `<span>📧 ${esc(state.email)}</span>`,
+    state.phone    && `<span>📞 ${esc(state.phone)}</span>`,
+    state.location && `<span>📍 ${esc(state.location)}</span>`,
+    state.link     && `<span>🔗 ${esc(state.link)}</span>`,
+  ].filter(Boolean).join('') || '<span class="r-placeholder">Contact info</span>';
+}
+function contactMinimal() {
+  return [state.email, state.phone, state.location, state.link]
+    .filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ')
+    || '<span class="r-placeholder">email · phone · location</span>';
+}
+function eduItems() {
+  if (!state.education.length) return `<div class="r-item"><span class="r-placeholder">Add your education</span></div>`;
+  return state.education.map(e => `
+    <div class="r-item">
+      <div class="r-item-head">
+        <div>
+          <div class="r-item-title">${ph(e.degree,'Degree / Program')}</div>
+          <div class="r-item-sub">${ph(e.school,'Institution')}${e.grade?' &nbsp;|&nbsp; '+esc(e.grade):''}</div>
+        </div>
+        ${e.year?`<span class="r-item-date">${esc(e.year)}</span>`:''}
+      </div>
+    </div>`).join('');
+}
+function expItems() {
+  if (!state.experience.length) return `<div class="r-item"><span class="r-placeholder">Add work experience</span></div>`;
+  return state.experience.map(e => `
+    <div class="r-item">
+      <div class="r-item-head">
+        <div>
+          <div class="r-item-title">${ph(e.role,'Role')}</div>
+          <div class="r-item-sub">${ph(e.company,'Company')}</div>
+        </div>
+        ${e.period?`<span class="r-item-date">${esc(e.period)}</span>`:''}
+      </div>
+      ${e.desc?`<div class="r-item-desc">${esc(e.desc)}</div>`:''}
+    </div>`).join('');
+}
+function projItems() {
+  if (!state.projects.length) return `<div class="r-item"><span class="r-placeholder">Add projects</span></div>`;
+  return state.projects.map(p => `
+    <div class="r-item">
+      <div class="r-item-head">
+        <div>
+          <div class="r-item-title">${ph(p.name,'Project Name')}</div>
+          ${p.tech?`<div class="r-item-sub">${esc(p.tech)}</div>`:''}
+        </div>
+      </div>
+      ${p.desc?`<div class="r-item-desc">${esc(p.desc)}</div>`:''}
+    </div>`).join('');
+}
+function achItems() {
+  return state.achievements.map(a =>
+    `<div class="r-item"><div class="r-item-title">🏆 ${ph(a.text,'Achievement')}</div></div>`).join('');
+}
+
+// ── Classic ──────────────────────
+function renderClassic() {
+  const skills = state.skills.length
+    ? state.skills.map(s=>`<span class="skill-chip">${esc(s)}</span>`).join('')
+    : `<span class="r-placeholder">Add skills</span>`;
+  const photo = state.photo
+    ? `<img src="${state.photo}" class="r-photo-${state.photoShape}" alt="Photo">`
+    : '';
+  return `<div class="resume">
+    <div class="resume-header">
+      <div class="header-inner">
+        ${photo}
+        <div class="header-text">
+          <div class="r-name">${ph(state.name,'Your Full Name')}</div>
+          <div class="r-title">${ph(state.title,'Professional Title')}</div>
+          <div class="r-contact">${contactClassic()}</div>
+        </div>
+      </div>
+    </div>
+    <div class="resume-body">
+      ${state.summary?`<div class="r-section"><div class="r-section-title">Summary</div><div class="r-summary">${esc(state.summary)}</div></div>`:''}
+      <div class="r-section"><div class="r-section-title">Education</div>${eduItems()}</div>
+      <div class="r-section"><div class="r-section-title">Experience</div>${expItems()}</div>
+      <div class="r-section"><div class="r-section-title">Projects</div>${projItems()}</div>
+      <div class="r-section"><div class="r-section-title">Skills</div><div class="skills-grid">${skills}</div></div>
+      ${state.achievements.length?`<div class="r-section"><div class="r-section-title">Achievements</div>${achItems()}</div>`:''}
+    </div>
+  </div>`;
+}
+
+// ── Modern ───────────────────────
+function renderModern() {
+  const skills = state.skills.length
+    ? `<div class="skill-dot-row">${state.skills.map(s=>`<span class="skill-dot">${esc(s)}</span>`).join('')}</div>`
+    : `<span class="r-placeholder" style="font-size:11px">Add skills →</span>`;
+  const photoShapeClass = state.photoShape === 'circle' ? 'r-photo-sidebar' : 'r-photo-sidebar-rounded';
+  const photo = state.photo ? `<img src="${state.photo}" class="${photoShapeClass}" alt="Photo">` : '';
+  return `<div class="resume" style="display:grid;grid-template-columns:250px 1fr;min-height:1123px">
+    <div class="resume-sidebar">
+      ${photo}
+      <div class="r-name">${ph(state.name,'Your Name')}</div>
+      <div class="r-title">${ph(state.title,'Title')}</div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Contact</div>
+        ${state.email?`<div class="contact-item"><span class="contact-icon">✉</span>${esc(state.email)}</div>`:''}
+        ${state.phone?`<div class="contact-item"><span class="contact-icon">☎</span>${esc(state.phone)}</div>`:''}
+        ${state.location?`<div class="contact-item"><span class="contact-icon">⊙</span>${esc(state.location)}</div>`:''}
+        ${state.link?`<div class="contact-item"><span class="contact-icon">⌖</span>${esc(state.link)}</div>`:''}
+        ${!state.email&&!state.phone&&!state.location&&!state.link?'<div class="contact-item r-placeholder">Fill in contact info</div>':''}
+      </div>
+      <div class="sidebar-section"><div class="sidebar-section-title">Skills</div>${skills}</div>
+      ${state.achievements.length?`<div class="sidebar-section"><div class="sidebar-section-title">Achievements</div>
+        ${state.achievements.map(a=>`<div class="contact-item">🏆 ${ph(a.text,'Achievement')}</div>`).join('')}
+      </div>`:''}
+    </div>
+    <div class="resume-main">
+      ${state.summary?`<div class="r-section"><div class="r-section-title">About</div><div class="r-summary">${esc(state.summary)}</div></div>`:''}
+      <div class="r-section"><div class="r-section-title">Education</div>${eduItems()}</div>
+      <div class="r-section"><div class="r-section-title">Experience</div>${expItems()}</div>
+      <div class="r-section"><div class="r-section-title">Projects</div>${projItems()}</div>
+    </div>
+  </div>`;
+}
+
+// ── Minimal ──────────────────────
+function renderMinimal() {
+  const skills = state.skills.length
+    ? state.skills.map(s=>`<span class="skill-chip">${esc(s)}</span>`).join('')
+    : `<span class="r-placeholder">Add skills</span>`;
+  const shapeMap = { circle:'circle', rounded:'rounded', square:'' };
+  const photoClass = `r-photo-minimal ${shapeMap[state.photoShape]||''}`;
+  const photo = state.photo ? `<img src="${state.photo}" class="${photoClass}" alt="Photo">` : '';
+  return `<div class="resume" style="padding:60px">
+    <div class="minimal-header">
+      <div class="minimal-header-text">
+        <div class="r-name">${ph(state.name,'Your Name')}</div>
+        <div class="r-title">${ph(state.title,'Professional Title')}</div>
+        <div class="r-contact">${contactMinimal()}</div>
+      </div>
+      ${photo}
+    </div>
+    ${state.summary?`<div class="r-section"><div class="r-section-title">Profile</div><div class="r-summary">${esc(state.summary)}</div></div>`:''}
+    <div class="r-section"><div class="r-section-title">Education</div>${eduItems()}</div>
+    <div class="r-section"><div class="r-section-title">Experience</div>${expItems()}</div>
+    <div class="r-section"><div class="r-section-title">Projects</div>${projItems()}</div>
+    <div class="r-section"><div class="r-section-title">Skills</div><div class="skills-grid">${skills}</div></div>
+    ${state.achievements.length?`<div class="r-section"><div class="r-section-title">Achievements</div>${achItems()}</div>`:''}
+  </div>`;
+}
+
+// ── Init ──
+applyTokens();
+render();
+</script>
+</body>
+</html>

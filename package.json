@@ -1,0 +1,27 @@
+{
+  "name": "various-honey-finalize-2trxb",
+  "productName": "Resume Builder",
+  "description": "My Electron application description",
+  "keywords": [],
+  "main": "./main.js",
+  "version": "1.0.0",
+  "author": "dheva",
+
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+
+  "devDependencies": {
+    "electron": "41.1.1",
+    "electron-builder": "^26.8.1"
+  },
+
+  "build": {
+    "appId": "com.resumebuilder.app",
+    "productName": "Resume Builder",
+    "win": {
+      "target": "nsis"
+    }
+  }
+}
